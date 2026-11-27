@@ -19,6 +19,90 @@
   onScrollHeader();
   window.addEventListener("scroll", onScrollHeader, { passive: true });
 
+  /* —— Barra de progreso de lectura + menú activo —— */
+  if (!reduceMotion) {
+    const progress = document.createElement("div");
+    progress.className = "scroll-progress";
+    document.body.appendChild(progress);
+
+    const navLinks = [...document.querySelectorAll('.nav-principal a[href^="#"]')];
+    const sections = navLinks
+      .map((a) => document.querySelector(a.getAttribute("href")))
+      .filter(Boolean);
+
+    const onScrollProgress = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      progress.style.transform = `scaleX(${ratio})`;
+
+      let currentId = "";
+      const y = window.scrollY + 180;
+      sections.forEach((sec) => {
+        if (sec.offsetTop <= y) currentId = `#${sec.id}`;
+      });
+      navLinks.forEach((a) => {
+        a.classList.toggle("is-active", a.getAttribute("href") === currentId);
+      });
+    };
+
+    onScrollProgress();
+    window.addEventListener("scroll", onScrollProgress, { passive: true });
+
+    /* —— Halo dorado y spotlight reactivo al cursor (solo escritorio) —— */
+    const isDesktopPointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (isDesktopPointer) {
+      const glow = document.createElement("div");
+      glow.className = "cursor-glow";
+      document.body.appendChild(glow);
+
+      let gx = 0;
+      let gy = 0;
+      let tx = 0;
+      let ty = 0;
+      let rafGlow = 0;
+
+      const animateGlow = () => {
+        gx += (tx - gx) * 0.14;
+        gy += (ty - gy) * 0.14;
+        glow.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
+        if (Math.abs(tx - gx) > 0.5 || Math.abs(ty - gy) > 0.5) {
+          rafGlow = requestAnimationFrame(animateGlow);
+        } else {
+          rafGlow = 0;
+        }
+      };
+
+      window.addEventListener(
+        "pointermove",
+        (e) => {
+          tx = e.clientX;
+          ty = e.clientY;
+          glow.classList.add("is-active");
+          if (!rafGlow) rafGlow = requestAnimationFrame(animateGlow);
+        },
+        { passive: true }
+      );
+
+      document.addEventListener("pointerleave", () => {
+        glow.classList.remove("is-active");
+      });
+
+      document
+        .querySelectorAll(".mv-card, .caso, .novedad, .valor-text, .contacto-form, .servicio")
+        .forEach((card) => {
+          card.addEventListener(
+            "pointermove",
+            (e) => {
+              const rect = card.getBoundingClientRect();
+              card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+              card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+            },
+            { passive: true }
+          );
+        });
+    }
+  }
+
   /* —— Nav móvil —— */
   if (toggle && nav) {
     toggle.addEventListener("click", () => {
@@ -218,6 +302,14 @@
   });
 
   /* —— Formulario —— */
+  /* Envío al correo oficial de la firma.
+     Opción A (recomendada): pega en FORM_ENDPOINT la URL de un servicio de
+     formularios (por ejemplo Formspree) para recibir los mensajes en el correo.
+     Opción B: si FORM_ENDPOINT queda vacío, se abre el correo del visitante
+     con el mensaje listo para enviar a CONTACT_EMAIL. */
+  const FORM_ENDPOINT = "";
+  const CONTACT_EMAIL = "agoralawyers20@gmail.com";
+
   if (form && status) {
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -234,22 +326,33 @@
       const area = String(data.get("area") || "").trim();
       const mensaje = String(data.get("mensaje") || "").trim();
 
-      const texto = [
-        "Nuestra firma jurídica te da la bienvenida y tu atención será personalizada. En un momento te brindamos la atención que mereces.",
-        "",
-        `Nombre: ${nombre}`,
-        `Correo: ${email}`,
-        telefono ? `Teléfono: ${telefono}` : "",
-        area ? `Área: ${area}` : "",
-        `Mensaje: ${mensaje}`,
-      ]
-        .filter(Boolean)
-        .join("\n");
+      const asunto = `Nueva consulta web: ${area || "General"} - ${nombre}`;
+      const lineas = [`Nombre: ${nombre}`, `Correo: ${email}`];
+      if (telefono) lineas.push(`Teléfono: ${telefono}`);
+      if (area) lineas.push(`Área: ${area}`);
+      lineas.push("", `Mensaje: ${mensaje}`);
+      const cuerpo = lineas.join("\n");
 
-      const url = `https://api.whatsapp.com/send?phone=573108765469&text=${encodeURIComponent(texto)}`;
-      status.textContent = "Abriendo WhatsApp para enviar tu mensaje…";
-      window.open(url, "_blank", "noopener,noreferrer");
-      form.reset();
+      if (FORM_ENDPOINT) {
+        status.textContent = "Enviando tu mensaje…";
+        fetch(FORM_ENDPOINT, {
+          method: "POST",
+          body: data,
+          headers: { Accept: "application/json" },
+        })
+          .then((response) => {
+            if (!response.ok) throw new Error("Respuesta no válida");
+            status.textContent = "¡Gracias! Recibimos tu mensaje y te responderemos pronto.";
+            form.reset();
+          })
+          .catch(() => {
+            status.textContent = `No pudimos enviar tu mensaje. Escríbenos a ${CONTACT_EMAIL}.`;
+          });
+        return;
+      }
+
+      status.textContent = "Se abrirá tu correo con el mensaje listo para enviar.";
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
     });
   }
 })();

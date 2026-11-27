@@ -11,7 +11,7 @@
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   --font-display: "Cormorant Garamond", Georgia, serif;
   --font-body: "Outfit", system-ui, sans-serif;
-  --header-h: 4.5rem;
+  --header-h: 5.4rem;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
@@ -362,10 +362,19 @@ body.is-ready .hero-img-wrap {
 }
 
 .hero-img {
-  width: 100%;
+  /* En escritorio la foto se aleja del texto: ocupa la mitad derecha
+     y se desvanece hacia la izquierda */
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: auto;
+  width: 64%;
   height: 100%;
   object-fit: cover;
-  object-position: 58% 32%;
+  object-position: 50% 30%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
   transform: scale(1.04);
   will-change: transform;
   opacity: 0;
@@ -681,10 +690,67 @@ body.is-ready .hero-veil {
 }
 
 /* Identidad */
+.section-identidad > .container.narrow {
+  text-align: center;
+  position: relative;
+  padding-bottom: 2.25rem;
+}
+
+.section-identidad > .container.narrow::after {
+  content: "";
+  display: block;
+  width: 96px;
+  height: 1px;
+  margin: 2rem auto 0;
+  background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+}
+
+.section-identidad > .container.narrow .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.28em;
+}
+
+.section-identidad > .container.narrow .eyebrow::before,
+.section-identidad > .container.narrow .eyebrow::after {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+
+.section-identidad > .container.narrow .eyebrow::after {
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+
+.section-identidad > .container.narrow h2 {
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+  line-height: 1.08;
+  background: linear-gradient(120deg, #fffdf9 20%, #e4c77a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.section-identidad > .container.narrow .title-line {
+  margin-inline: auto;
+}
+
+.section-identidad > .container.narrow .lead {
+  margin: 1.15rem auto 0;
+  max-width: 560px;
+  font-size: 1.12rem;
+  color: rgba(244, 239, 230, 0.82);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+}
+
 .identidad-grid {
   display: grid;
   gap: clamp(2.5rem, 5vw, 4.5rem);
-  margin-top: 3rem;
+  margin-top: clamp(4.25rem, 7vw, 6.25rem);
 }
 
 .identidad-block {
@@ -705,13 +771,15 @@ body.is-ready .hero-veil {
 .identidad-visual {
   overflow: hidden;
   background: var(--bg-elevated);
+  height: clamp(300px, 34vw, 420px);
 }
 
 .identidad-visual img {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center 20%;
 }
 
 .tilt-host {
@@ -794,28 +862,37 @@ body.is-ready .hero-veil {
 }
 
 .valores-list {
+  width: min(1200px, calc(100% - 2.5rem));
+  margin: 0 auto;
   display: grid;
-  gap: 0.75rem;
+  gap: 1.25rem;
 }
 
 .valor-row {
   display: grid;
-  grid-template-columns: 1fr minmax(220px, 0.7fr) 1fr;
-  gap: 0.75rem;
-  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  align-items: stretch;
   min-height: 0;
+}
+
+/* Filas alternadas: en las impares la foto va a la derecha */
+.valor-row.is-flip .valor-img {
+  order: 2;
 }
 
 .valor-img {
   overflow: hidden;
   background: #111;
+  height: clamp(230px, 24vw, 300px);
 }
 
 .valor-img img {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center 22%;
 }
 
 .valor-row:hover .valor-img img {
@@ -860,13 +937,15 @@ body.is-ready .hero-veil {
 .equipo-photo {
   overflow: hidden;
   background: #000;
+  height: clamp(340px, 38vw, 460px);
 }
 
 .equipo-photo img {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center 18%;
 }
 
 .equipo-photo:hover img {
@@ -974,15 +1053,18 @@ body.is-ready .hero-veil {
 
 .caso-photo {
   width: 100%;
+  aspect-ratio: 16 / 10;
   height: auto;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center 22%;
   background: #111;
 }
 
 .caso-content {
   position: relative;
   z-index: 1;
+  flex: 1;
   padding: 1.25rem 1.35rem 1.5rem;
   margin-top: 0;
   background: linear-gradient(180deg, rgba(12, 12, 12, 0.96), #0a0a0a);
@@ -1040,13 +1122,15 @@ body.is-ready .hero-veil {
   overflow: hidden;
   margin-bottom: 1rem;
   background: #111;
+  aspect-ratio: 16 / 10;
 }
 
 .novedad-media img {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center 22%;
 }
 
 .novedad:hover .novedad-media img {
@@ -1492,8 +1576,8 @@ body.is-ready .hero-veil {
     gap: 0.65rem;
   }
 
-  .valor-img:last-child {
-    display: none;
+  .valor-row.is-flip .valor-img {
+    order: 0;
   }
 
   .valor-img,
@@ -1505,6 +1589,7 @@ body.is-ready .hero-veil {
     position: relative;
     width: 100%;
     max-width: 100%;
+    height: auto !important;
     overflow: hidden;
     min-height: 0 !important;
     aspect-ratio: auto !important;
@@ -1601,6 +1686,12 @@ body.is-ready .hero-veil {
   }
 
   .hero-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    -webkit-mask-image: none;
+    mask-image: none;
     object-position: 55% 28%;
   }
 
@@ -1665,12 +1756,16 @@ body.is-ready .hero-veil {
 }
 
 @media (max-width: 600px) {
+  :root {
+    --header-h: 4.8rem;
+  }
+
   .header-inner {
     width: calc(100% - 1rem);
   }
 
   .brand-logo {
-    height: 2.05rem;
+    height: 2.9rem;
     max-width: 160px;
     object-fit: contain;
   }
@@ -1719,7 +1814,151 @@ body.is-ready .hero-veil {
   }
 }
 
+/* —— Animaciones modernas y llamativas —— */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  z-index: 200;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #9a7432, #e4c77a 60%, #fff2c6);
+  box-shadow: 0 0 14px rgba(228, 199, 122, 0.75);
+  pointer-events: none;
+}
+
+.cursor-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 420px;
+  height: 420px;
+  margin: -210px 0 0 -210px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(198, 161, 91, 0.13) 0%, rgba(198, 161, 91, 0.04) 40%, transparent 70%);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  will-change: transform;
+}
+
+.cursor-glow.is-active {
+  opacity: 1;
+}
+
+/* Spotlight reactivo al cursor en tarjetas */
+.mv-card,
+.caso,
+.novedad,
+.valor-text,
+.contacto-form,
+.servicio {
+  position: relative;
+  overflow: hidden;
+}
+
+.mv-card::before,
+.caso::before,
+.novedad::before,
+.valor-text::before,
+.contacto-form::before,
+.servicio::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(228, 199, 122, 0.14), transparent 60%);
+  transition: opacity 0.4s ease;
+  z-index: 0;
+}
+
+.mv-card:hover::before,
+.caso:hover::before,
+.novedad:hover::before,
+.valor-text:hover::before,
+.contacto-form:hover::before,
+.servicio:hover::before {
+  opacity: 1;
+}
+
+/* Enlace activo del menú al hacer scroll */
+.nav-principal a.is-active {
+  color: var(--gold-bright);
+}
+
+.nav-principal a.is-active::after {
+  transform: scaleX(1);
+}
+
+/* Apertura animada de Servicios */
+.servicio[open] .servicio-body {
+  animation: servicio-open 0.55s var(--ease-out) both;
+}
+
+.servicio[open] .servicio-body li {
+  animation: servicio-item 0.5s var(--ease-out) both;
+}
+
+.servicio[open] .servicio-body li:nth-child(1) { animation-delay: 0.05s; }
+.servicio[open] .servicio-body li:nth-child(2) { animation-delay: 0.1s; }
+.servicio[open] .servicio-body li:nth-child(3) { animation-delay: 0.15s; }
+.servicio[open] .servicio-body li:nth-child(4) { animation-delay: 0.2s; }
+.servicio[open] .servicio-body li:nth-child(5) { animation-delay: 0.25s; }
+.servicio[open] .servicio-body li:nth-child(6) { animation-delay: 0.3s; }
+
+@keyframes servicio-open {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes servicio-item {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Hover cinematográfico en fotos y tarjetas (solo escritorio) */
+@media (min-width: 961px) {
+  .valor-img img,
+  .caso-photo,
+  .novedad-media img,
+  .identidad-visual img,
+  .equipo-photo img {
+    transition: transform 0.85s var(--ease-out), filter 0.6s ease;
+  }
+
+  .valor-row:hover .valor-img img,
+  .caso:hover .caso-photo,
+  .novedad:hover .novedad-media img,
+  .identidad-block:hover .identidad-visual img,
+  .equipo-photo:hover img {
+    transform: scale(1.06);
+    filter: brightness(1.06) contrast(1.04);
+  }
+
+  .caso,
+  .novedad,
+  .mv-card {
+    transition: transform 0.55s var(--ease-out), border-color 0.4s ease, box-shadow 0.55s ease;
+  }
+
+  .caso:hover,
+  .novedad:hover,
+  .mv-card:hover {
+    transform: translateY(-8px);
+    border-color: rgba(228, 199, 122, 0.55);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), 0 0 24px rgba(198, 161, 91, 0.14);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .scroll-progress,
+  .cursor-glow {
+    display: none !important;
+  }
   html { scroll-behavior: auto; }
 
   .hero-img,
