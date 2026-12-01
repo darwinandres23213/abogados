@@ -306,10 +306,11 @@
      un pequeño script de Google Apps Script. No requiere activación por parte
      de la clienta. Pega aquí la URL de la "Aplicación web" (ver instrucciones). */
   const CONTACT_EMAIL = "agoralawyers20@gmail.com";
-  const FORM_ENDPOINT = "PEGAR_URL_APPS_SCRIPT_AQUI";
+  const FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbzUnOuLnC_MJ3OEk_DOhhZNoJjI58TRmlY_NBKcUAE_q17PH4Amq0qfDpbmfW_XDNXe/exec";
 
   if (form && status) {
     const submitBtn = form.querySelector('button[type="submit"]');
+    let lastSubmitAt = 0;
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -320,14 +321,28 @@
       }
 
       const data = new FormData(form);
-      const nombre = String(data.get("nombre") || "").trim();
-      const email = String(data.get("email") || "").trim();
-      const telefono = String(data.get("telefono") || "").trim();
-      const area = String(data.get("area") || "").trim();
-      const mensaje = String(data.get("mensaje") || "").trim();
+      // Campo trampa (honeypot) anti-bots: si viene lleno, ignorar sin enviar
+      const honey = String(data.get("website") || "").trim();
+      if (honey) {
+        status.textContent = "¡Gracias! Tu mensaje fue enviado correctamente.";
+        form.reset();
+        return;
+      }
 
-      if (FORM_ENDPOINT.startsWith("PEGAR_")) {
-        status.textContent = `El formulario aún no está configurado. Escríbenos directamente a ${CONTACT_EMAIL}.`;
+      const now = Date.now();
+      if (now - lastSubmitAt < 10000) {
+        status.textContent = "Por favor espera unos segundos antes de enviar otro mensaje.";
+        return;
+      }
+
+      const nombre = String(data.get("nombre") || "").trim().slice(0, 120);
+      const email = String(data.get("email") || "").trim().slice(0, 150);
+      const telefono = String(data.get("telefono") || "").trim().slice(0, 30);
+      const area = String(data.get("area") || "").trim().slice(0, 80);
+      const mensaje = String(data.get("mensaje") || "").trim().slice(0, 3000);
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        status.textContent = "Por favor ingresa un correo electrónico válido.";
         return;
       }
 
@@ -337,6 +352,7 @@
         telefono,
         area,
         mensaje,
+        website: "",
       });
 
       if (submitBtn) submitBtn.disabled = true;
@@ -350,6 +366,7 @@
           body,
         });
 
+        lastSubmitAt = Date.now();
         status.textContent = "¡Gracias! Tu mensaje fue enviado correctamente. Te responderemos pronto.";
         form.reset();
       } catch (err) {
