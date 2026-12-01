@@ -305,7 +305,7 @@
   /* Envío directo al correo oficial mediante FormSubmit (sin servidor propio).
      La primera vez que se envíe el formulario, llegará un correo de activación
      a agoralawyers20@gmail.com; al aprobarlo, todos los mensajes llegarán ahí. */
-  const CONTACT_EMAIL = "agoralawyers20@gmail.com";
+  const CONTACT_EMAIL = "darwingomeztique@gmail.com";
   const FORM_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
 
   if (form && status) {
@@ -326,17 +326,16 @@
       const area = String(data.get("area") || "").trim();
       const mensaje = String(data.get("mensaje") || "").trim();
 
-      const payload = {
-        _subject: `Nueva consulta web: ${area || "General"} - ${nombre}`,
-        _replyto: email,
-        _template: "table",
-        _captcha: "false",
-        Nombre: nombre,
-        Correo: email,
-        Teléfono: telefono || "No indicado",
-        "Área de interés": area || "No especificada",
-        Mensaje: mensaje,
-      };
+      const formData = new FormData();
+      formData.append("_subject", `Nueva consulta web: ${area || "General"} - ${nombre}`);
+      formData.append("_replyto", email);
+      formData.append("_template", "table");
+      formData.append("_captcha", "false");
+      formData.append("Nombre", nombre);
+      formData.append("Correo", email);
+      formData.append("Teléfono", telefono || "No indicado");
+      formData.append("Área de interés", area || "No especificada");
+      formData.append("Mensaje", mensaje);
 
       if (submitBtn) submitBtn.disabled = true;
       status.textContent = "Enviando tu mensaje…";
@@ -344,16 +343,21 @@
       try {
         const response = await fetch(FORM_ENDPOINT, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify(payload),
+          headers: { Accept: "application/json" },
+          body: formData,
         });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok || result.success === "false" || result.success === false) {
-          throw new Error(result.message || "Error al enviar");
+        const msg = String(result.message || "");
+
+        if (msg.toLowerCase().includes("activation") || msg.toLowerCase().includes("activate")) {
+          status.textContent = `Falta activar el formulario: revisa la bandeja de entrada (o Spam) de ${CONTACT_EMAIL} y haz clic en «Activate Form».`;
+          return;
         }
+
+        if (!response.ok || result.success === "false" || result.success === false) {
+          throw new Error(msg || "Error al enviar");
+        }
+
         status.textContent = "¡Gracias! Tu mensaje fue enviado correctamente. Te responderemos pronto.";
         form.reset();
       } catch (err) {
