@@ -302,16 +302,16 @@
   });
 
   /* —— Formulario —— */
-  /* Envío al correo oficial de la firma.
-     Opción A (recomendada): pega en FORM_ENDPOINT la URL de un servicio de
-     formularios (por ejemplo Formspree) para recibir los mensajes en el correo.
-     Opción B: si FORM_ENDPOINT queda vacío, se abre el correo del visitante
-     con el mensaje listo para enviar a CONTACT_EMAIL. */
-  const FORM_ENDPOINT = "";
+  /* Envío directo al correo oficial mediante FormSubmit (sin servidor propio).
+     La primera vez que se envíe el formulario, llegará un correo de activación
+     a agoralawyers20@gmail.com; al aprobarlo, todos los mensajes llegarán ahí. */
   const CONTACT_EMAIL = "agoralawyers20@gmail.com";
+  const FORM_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
 
   if (form && status) {
-    form.addEventListener("submit", (event) => {
+    const submitBtn = form.querySelector('button[type="submit"]');
+
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!form.checkValidity()) {
         status.textContent = "Por favor completa los campos obligatorios.";
@@ -326,33 +326,41 @@
       const area = String(data.get("area") || "").trim();
       const mensaje = String(data.get("mensaje") || "").trim();
 
-      const asunto = `Nueva consulta web: ${area || "General"} - ${nombre}`;
-      const lineas = [`Nombre: ${nombre}`, `Correo: ${email}`];
-      if (telefono) lineas.push(`Teléfono: ${telefono}`);
-      if (area) lineas.push(`Área: ${area}`);
-      lineas.push("", `Mensaje: ${mensaje}`);
-      const cuerpo = lineas.join("\n");
+      const payload = {
+        _subject: `Nueva consulta web: ${area || "General"} - ${nombre}`,
+        _replyto: email,
+        _template: "table",
+        _captcha: "false",
+        Nombre: nombre,
+        Correo: email,
+        Teléfono: telefono || "No indicado",
+        "Área de interés": area || "No especificada",
+        Mensaje: mensaje,
+      };
 
-      if (FORM_ENDPOINT) {
-        status.textContent = "Enviando tu mensaje…";
-        fetch(FORM_ENDPOINT, {
+      if (submitBtn) submitBtn.disabled = true;
+      status.textContent = "Enviando tu mensaje…";
+
+      try {
+        const response = await fetch(FORM_ENDPOINT, {
           method: "POST",
-          body: data,
-          headers: { Accept: "application/json" },
-        })
-          .then((response) => {
-            if (!response.ok) throw new Error("Respuesta no válida");
-            status.textContent = "¡Gracias! Recibimos tu mensaje y te responderemos pronto.";
-            form.reset();
-          })
-          .catch(() => {
-            status.textContent = `No pudimos enviar tu mensaje. Escríbenos a ${CONTACT_EMAIL}.`;
-          });
-        return;
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.success === "false" || result.success === false) {
+          throw new Error(result.message || "Error al enviar");
+        }
+        status.textContent = "¡Gracias! Tu mensaje fue enviado correctamente. Te responderemos pronto.";
+        form.reset();
+      } catch (err) {
+        status.textContent = `No pudimos enviar el mensaje en este momento. Puedes escribirnos directamente a ${CONTACT_EMAIL}.`;
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-
-      status.textContent = "Se abrirá tu correo con el mensaje listo para enviar.";
-      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
     });
   }
 })();
