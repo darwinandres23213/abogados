@@ -302,11 +302,11 @@
   });
 
   /* —— Formulario —— */
-  /* Envío directo al correo oficial mediante FormSubmit (sin servidor propio).
-     La primera vez que se envíe el formulario, llegará un correo de activación
-     a agoralawyers20@gmail.com; al aprobarlo, todos los mensajes llegarán ahí. */
-  const CONTACT_EMAIL = "darwingomeztique@gmail.com";
-  const FORM_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
+  /* Envío al correo oficial de la firma (agoralawyers20@gmail.com) mediante
+     un pequeño script de Google Apps Script. No requiere activación por parte
+     de la clienta. Pega aquí la URL de la "Aplicación web" (ver instrucciones). */
+  const CONTACT_EMAIL = "agoralawyers20@gmail.com";
+  const FORM_ENDPOINT = "PEGAR_URL_APPS_SCRIPT_AQUI";
 
   if (form && status) {
     const submitBtn = form.querySelector('button[type="submit"]');
@@ -326,37 +326,29 @@
       const area = String(data.get("area") || "").trim();
       const mensaje = String(data.get("mensaje") || "").trim();
 
-      const formData = new FormData();
-      formData.append("_subject", `Nueva consulta web: ${area || "General"} - ${nombre}`);
-      formData.append("_replyto", email);
-      formData.append("_template", "table");
-      formData.append("_captcha", "false");
-      formData.append("Nombre", nombre);
-      formData.append("Correo", email);
-      formData.append("Teléfono", telefono || "No indicado");
-      formData.append("Área de interés", area || "No especificada");
-      formData.append("Mensaje", mensaje);
+      if (FORM_ENDPOINT.startsWith("PEGAR_")) {
+        status.textContent = `El formulario aún no está configurado. Escríbenos directamente a ${CONTACT_EMAIL}.`;
+        return;
+      }
+
+      const body = new URLSearchParams({
+        nombre,
+        correo: email,
+        telefono,
+        area,
+        mensaje,
+      });
 
       if (submitBtn) submitBtn.disabled = true;
       status.textContent = "Enviando tu mensaje…";
 
       try {
-        const response = await fetch(FORM_ENDPOINT, {
+        // mode "no-cors": Apps Script no devuelve cabeceras CORS; el envío sí se procesa.
+        await fetch(FORM_ENDPOINT, {
           method: "POST",
-          headers: { Accept: "application/json" },
-          body: formData,
+          mode: "no-cors",
+          body,
         });
-        const result = await response.json().catch(() => ({}));
-        const msg = String(result.message || "");
-
-        if (msg.toLowerCase().includes("activation") || msg.toLowerCase().includes("activate")) {
-          status.textContent = `Falta activar el formulario: revisa la bandeja de entrada (o Spam) de ${CONTACT_EMAIL} y haz clic en «Activate Form».`;
-          return;
-        }
-
-        if (!response.ok || result.success === "false" || result.success === false) {
-          throw new Error(msg || "Error al enviar");
-        }
 
         status.textContent = "¡Gracias! Tu mensaje fue enviado correctamente. Te responderemos pronto.";
         form.reset();
