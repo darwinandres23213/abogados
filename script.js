@@ -310,7 +310,31 @@
 
   if (form && status) {
     const submitBtn = form.querySelector('button[type="submit"]');
+    const STORAGE_KEY = "agora_form_sends_v1";
+    const MAX_PER_DAY = 3;
+    const DAY_MS = 24 * 60 * 60 * 1000;
     let lastSubmitAt = 0;
+
+    const getRecentSends = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        const cutoff = Date.now() - DAY_MS;
+        return Array.isArray(list) ? list.filter((ts) => typeof ts === "number" && ts > cutoff) : [];
+      } catch {
+        return [];
+      }
+    };
+
+    const recordSend = () => {
+      try {
+        const list = getRecentSends();
+        list.push(Date.now());
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch {
+        // Ignorar si localStorage no está disponible (modo privado estricto)
+      }
+    };
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -326,6 +350,14 @@
       if (honey) {
         status.textContent = "¡Gracias! Tu mensaje fue enviado correctamente.";
         form.reset();
+        return;
+      }
+
+      // Límite de seguridad: máximo 3 envíos cada 24 horas por dispositivo
+      const recentSends = getRecentSends();
+      if (recentSends.length >= MAX_PER_DAY) {
+        status.textContent =
+          "Has alcanzado el límite de 3 mensajes por día desde este dispositivo. Si necesitas atención urgente, escríbenos por WhatsApp.";
         return;
       }
 
@@ -367,6 +399,7 @@
         });
 
         lastSubmitAt = Date.now();
+        recordSend();
         status.textContent = "¡Gracias! Tu mensaje fue enviado correctamente. Te responderemos pronto.";
         form.reset();
       } catch (err) {
